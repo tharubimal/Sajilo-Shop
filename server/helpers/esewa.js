@@ -1,6 +1,10 @@
 const crypto = require("crypto");
 const axios = require("axios");
 
+// =====================================================
+// ESEWA CONFIG
+// =====================================================
+
 const ESEWA_SECRET_KEY = process.env.ESEWA_SECRET_KEY;
 
 const ESEWA_PRODUCT_CODE =
@@ -14,28 +18,27 @@ const ESEWA_STATUS_CHECK_URL =
   process.env.ESEWA_STATUS_CHECK_URL ||
   "https://rc-epay.esewa.com.np/api/epay/transaction/status";
 
-const USD_TO_NPR_RATE =
-  Number(process.env.USD_TO_NPR_RATE) || 152;
-
 // =====================================================
-// USD -> NPR
+// VALIDATE CONFIG
 // =====================================================
 
-function convertUsdToNpr(usdAmount) {
-  const amount = Number(usdAmount);
-
-  if (!Number.isFinite(amount)) {
-    throw new Error("Invalid USD amount");
-  }
-
-  return (amount * USD_TO_NPR_RATE).toFixed(2);
+if (!ESEWA_SECRET_KEY) {
+  console.warn(
+    "WARNING: ESEWA_SECRET_KEY is not configured"
+  );
 }
 
 // =====================================================
-// Generate eSewa Signature
+// GENERATE SIGNATURE
 // =====================================================
 
 function generateSignature(message, secretKey) {
+  if (!secretKey) {
+    throw new Error(
+      "ESEWA_SECRET_KEY is not configured"
+    );
+  }
+
   return crypto
     .createHmac("sha256", secretKey)
     .update(message)
@@ -43,22 +46,32 @@ function generateSignature(message, secretKey) {
 }
 
 // =====================================================
-// Build eSewa Payment
+// BUILD ESEWA PAYMENT
 // =====================================================
 
 function buildEsewaPayment({
   amount,
   taxAmount = 0,
-  totalAmount,
+  totalAmount = amount,
   transactionUuid,
   successUrl,
   failureUrl,
 }) {
+  const formattedAmount =
+    Number(amount).toFixed(2);
+
+  const formattedTaxAmount =
+    Number(taxAmount).toFixed(2);
+
+  const formattedTotalAmount =
+    Number(totalAmount).toFixed(2);
+
+  // These fields must match the signed message
   const signedFieldNames =
     "total_amount,transaction_uuid,product_code";
 
   const message =
-    `total_amount=${totalAmount},` +
+    `total_amount=${formattedTotalAmount},` +
     `transaction_uuid=${transactionUuid},` +
     `product_code=${ESEWA_PRODUCT_CODE}`;
 
@@ -71,55 +84,107 @@ function buildEsewaPayment({
     gatewayUrl: ESEWA_GATEWAY_URL,
 
     fields: {
-      amount,
-      tax_amount: taxAmount,
-      total_amount: totalAmount,
+      amount: formattedAmount,
 
-      transaction_uuid: transactionUuid,
+      tax_amount: formattedTaxAmount,
 
-      product_code: ESEWA_PRODUCT_CODE,
+      total_amount: formattedTotalAmount,
 
-      product_service_charge: 0,
-      product_delivery_charge: 0,
+      transaction_uuid:
+        transactionUuid,
+
+      product_code:
+        ESEWA_PRODUCT_CODE,
+
+      product_service_charge: "0",
+
+      product_delivery_charge: "0",
 
       success_url: successUrl,
+
       failure_url: failureUrl,
 
-      signed_field_names: signedFieldNames,
+      signed_field_names:
+        signedFieldNames,
+
       signature,
     },
   };
 }
 
 // =====================================================
-// Verify eSewa Callback
+// VERIFY ESEWA CALLBACK
 // =====================================================
 
 function verifyEsewaCallback(dataBase64) {
   if (!dataBase64) {
-    throw new Error("Missing eSewa callback data");
+    throw new Error(
+      "Missing eSewa callback data"
+    );
   }
 
-  const decoded = Buffer.from(
-    dataBase64,
-    "base64"
-  ).toString("utf8");
+  let decoded;
 
-  const payload = JSON.parse(decoded);
+  try {
+    decoded = Buffer.from(
+      dataBase64,
+      "base64"
+    ).toString("utf8");
+  } catch (error) {
+    throw new Error(
+      "Invalid eSewa callback data"
+    );
+  }
+
+  let payload;
+
+  try {
+    payload = JSON.parse(decoded);
+  } catch (error) {
+    throw new Error(
+      "Invalid eSewa callback JSON"
+    );
+  }
+
+  if (
+    !payload.total_amount ||
+    !payload.transaction_uuid ||
+    !payload.product_code ||
+    !payload.signature
+  ) {
+    throw new Error(
+      "Incomplete eSewa callback data"
+    );
+  }
 
   const message =
     `total_amount=${payload.total_amount},` +
     `transaction_uuid=${payload.transaction_uuid},` +
     `product_code=${payload.product_code}`;
 
-  const expectedSignature = generateSignature(
-    message,
-    ESEWA_SECRET_KEY
-  );
+  const expectedSignature =
+    generateSignature(
+      message,
+      ESEWA_SECRET_KEY
+    );
 
-  if (expectedSignature !== payload.signature) {
+  // Use timingSafeEqual for signature comparison
+  const receivedBuffer =
+    Buffer.from(payload.signature);
+
+  const expectedBuffer =
+    Buffer.from(expectedSignature);
+
+  if (
+    receivedBuffer.length !==
+    expectedBuffer.length ||
+    !crypto.timingSafeEqual(
+      receivedBuffer,
+      expectedBuffer
+    )
+  ) {
     throw new Error(
-      "eSewa signature mismatch - possible tampering"
+      "Invalid eSewa signature"
     );
   }
 
@@ -127,25 +192,49 @@ function verifyEsewaCallback(dataBase64) {
 }
 
 // =====================================================
-// Check Payment Status
+// CHECK ESEWA PAYMENT STATUS
 // =====================================================
 
 async function checkEsewaStatus({
   transactionUuid,
   totalAmount,
 }) {
-  const response = await axios.get(
-    ESEWA_STATUS_CHECK_URL,
-    {
-      params: {
-        product_code: ESEWA_PRODUCT_CODE,
-        total_amount: totalAmount,
-        transaction_uuid: transactionUuid,
-      },
+  if (!transactionUuid) {
+    throw new Error(
+      "Transaction UUID is required"
+    );
+  }
 
-      timeout: 5000,
-    }
-  );
+  const amount =
+    Number(totalAmount);
+
+  if (
+    !Number.isFinite(amount) ||
+    amount <= 0
+  ) {
+    throw new Error(
+      "Invalid eSewa amount"
+    );
+  }
+
+  const response =
+    await axios.get(
+      ESEWA_STATUS_CHECK_URL,
+      {
+        params: {
+          product_code:
+            ESEWA_PRODUCT_CODE,
+
+          total_amount:
+            amount.toFixed(2),
+
+          transaction_uuid:
+            transactionUuid,
+        },
+
+        timeout: 10000,
+      }
+    );
 
   return response.data;
 }
@@ -158,5 +247,4 @@ module.exports = {
   buildEsewaPayment,
   verifyEsewaCallback,
   checkEsewaStatus,
-  convertUsdToNpr,
 };

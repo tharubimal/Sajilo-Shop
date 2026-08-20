@@ -1,18 +1,33 @@
 const Product = require("../../models/Product");
 
+const escapeRegex = (value) => {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+};
+
 const searchProducts = async (req, res) => {
   try {
     const { keyword } = req.params;
-    if (!keyword || typeof keyword !== "string") {
+
+    // Validate keyword
+    if (
+      !keyword ||
+      typeof keyword !== "string" ||
+      !keyword.trim()
+    ) {
       return res.status(400).json({
-        succes: false,
-        message: "Keyword is required and must be in string format",
+        success: false,
+        message: "Search keyword is required",
       });
     }
 
-    const regEx = new RegExp(keyword, "i");
+    const cleanKeyword = keyword.trim();
 
-    const createSearchQuery = {
+    // Prevent unsafe regex characters
+    const safeKeyword = escapeRegex(cleanKeyword);
+
+    const regEx = new RegExp(safeKeyword, "i");
+
+    const searchQuery = {
       $or: [
         { title: regEx },
         { description: regEx },
@@ -21,19 +36,25 @@ const searchProducts = async (req, res) => {
       ],
     };
 
-    const searchResults = await Product.find(createSearchQuery);
+    const searchResults = await Product.find(searchQuery)
+      .sort({ createdAt: -1 })
+      .limit(50);
 
     res.status(200).json({
       success: true,
+      count: searchResults.length,
       data: searchResults,
     });
   } catch (error) {
-    console.log(error);
+    console.error("Search error:", error);
+
     res.status(500).json({
       success: false,
-      message: "Error",
+      message: "Unable to search products",
     });
   }
 };
 
-module.exports = { searchProducts };
+module.exports = {
+  searchProducts,
+};
