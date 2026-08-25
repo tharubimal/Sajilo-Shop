@@ -30,7 +30,6 @@ import {
   resetOrderDetails,
 } from "@/store/shop/order-slice";
 
-
 // ======================================================
 // DATE FORMATTER
 // ======================================================
@@ -50,7 +49,6 @@ function formatDate(date) {
     day: "numeric",
   });
 }
-
 
 // ======================================================
 // ORDER STATUS STYLE
@@ -74,6 +72,7 @@ function getOrderStatusClass(status) {
       return "bg-green-700 hover:bg-green-700";
 
     case "cancelled":
+    case "rejected":
       return "bg-red-600 hover:bg-red-600";
 
     case "pending":
@@ -81,7 +80,6 @@ function getOrderStatusClass(status) {
       return "bg-gray-600 hover:bg-gray-600";
   }
 }
-
 
 // ======================================================
 // COMPONENT
@@ -106,7 +104,6 @@ function ShoppingOrders() {
     (state) => state.shopOrder
   );
 
-
   // ====================================================
   // FETCH USER ORDERS
   // ====================================================
@@ -119,7 +116,6 @@ function ShoppingOrders() {
     }
   }, [dispatch, user?.id]);
 
-
   // ====================================================
   // OPEN DETAILS WHEN DATA ARRIVES
   // ====================================================
@@ -129,7 +125,6 @@ function ShoppingOrders() {
       setOpenDetailsDialog(true);
     }
   }, [orderDetails]);
-
 
   // ====================================================
   // FETCH ORDER DETAILS
@@ -143,7 +138,6 @@ function ShoppingOrders() {
     );
   }
 
-
   // ====================================================
   // CLOSE DETAILS
   // ====================================================
@@ -155,7 +149,6 @@ function ShoppingOrders() {
       resetOrderDetails()
     );
   }
-
 
   // ====================================================
   // LOADING
@@ -172,7 +165,6 @@ function ShoppingOrders() {
       </Card>
     );
   }
-
 
   return (
     <>
@@ -195,7 +187,6 @@ function ShoppingOrders() {
             </div>
           )}
 
-
           {/* ==========================================
               NO ORDERS
           ========================================== */}
@@ -209,7 +200,6 @@ function ShoppingOrders() {
                 </p>
               </div>
             )}
-
 
           {/* ==========================================
               ORDER TABLE
@@ -251,7 +241,6 @@ function ShoppingOrders() {
                     </TableRow>
                   </TableHeader>
 
-
                   <TableBody>
 
                     {orderList.map(
@@ -260,7 +249,9 @@ function ShoppingOrders() {
                           key={orderItem?._id}
                         >
 
-                          {/* ORDER ID */}
+                          {/* =================================
+                              ORDER ID
+                          ================================= */}
 
                           <TableCell>
                             <span className="font-medium">
@@ -271,8 +262,9 @@ function ShoppingOrders() {
                             </span>
                           </TableCell>
 
-
-                          {/* DATE */}
+                          {/* =================================
+                              DATE
+                          ================================= */}
 
                           <TableCell>
                             {formatDate(
@@ -280,8 +272,9 @@ function ShoppingOrders() {
                             )}
                           </TableCell>
 
-
-                          {/* ORDER STATUS */}
+                          {/* =================================
+                              ORDER STATUS
+                          ================================= */}
 
                           <TableCell>
 
@@ -293,17 +286,17 @@ function ShoppingOrders() {
                               {(
                                 orderItem?.orderStatus ||
                                 "pending"
-                              )
-                                .replaceAll(
-                                  "_",
-                                  " "
-                                )}
+                              ).replaceAll(
+                                "_",
+                                " "
+                              )}
                             </Badge>
 
                           </TableCell>
 
-
-                          {/* PAYMENT */}
+                          {/* =================================
+                              PAYMENT
+                          ================================= */}
 
                           <TableCell>
 
@@ -327,48 +320,26 @@ function ShoppingOrders() {
 
                           </TableCell>
 
-
-                          {/* AMOUNT */}
+                          {/* =================================
+                              AMOUNT - ALWAYS NPR
+                          ================================= */}
 
                           <TableCell>
 
-                            {orderItem?.paymentMethod ===
-                              "esewa" &&
-                            orderItem?.totalAmountNpr ? (
-                              <div className="flex flex-col">
-
-                                <span className="font-semibold">
-                                  NPR{" "}
-                                  {Number(
-                                    orderItem.totalAmountNpr
-                                  ).toLocaleString(
-                                    "en-NP"
-                                  )}
-                                </span>
-
-                                <span className="text-xs text-muted-foreground">
-                                  Original: $
-                                  {Number(
-                                    orderItem?.totalAmount ||
-                                      0
-                                  ).toFixed(2)}
-                                </span>
-
-                              </div>
-                            ) : (
-                              <span className="font-semibold">
-                                $
-                                {Number(
-                                  orderItem?.totalAmount ||
-                                    0
-                                ).toFixed(2)}
-                              </span>
-                            )}
+                            <span className="font-semibold">
+                              NPR{" "}
+                              {Number(
+                                orderItem?.totalAmount || 0
+                              ).toLocaleString(
+                                "en-NP"
+                              )}
+                            </span>
 
                           </TableCell>
 
-
-                          {/* DETAILS */}
+                          {/* =================================
+                              DETAILS
+                          ================================= */}
 
                           <TableCell className="text-right">
 
@@ -400,7 +371,6 @@ function ShoppingOrders() {
 
         </CardContent>
       </Card>
-
 
       {/* ================================================
           SINGLE ORDER DETAILS DIALOG

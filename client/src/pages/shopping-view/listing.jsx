@@ -74,10 +74,13 @@ function createSearchParamsHelper(filterParams) {
 function ShoppingListing() {
   const dispatch = useDispatch();
 
-  const { productList, productDetails, isLoading } =
-    useSelector(
-      (state) => state.shopProducts
-    );
+  const {
+    productList,
+    productDetails,
+    isLoading,
+  } = useSelector(
+    (state) => state.shopProducts
+  );
 
   const { cartItems } = useSelector(
     (state) => state.shopCart
@@ -92,8 +95,10 @@ function ShoppingListing() {
     "price-lowtohigh"
   );
 
-  const [searchParams, setSearchParams] =
-    useSearchParams();
+  const [
+    searchParams,
+    setSearchParams,
+  ] = useSearchParams();
 
   const [
     openDetailsDialog,
@@ -109,6 +114,69 @@ function ShoppingListing() {
 
   const categorySearchParam =
     searchParams.get("category");
+
+
+  // ======================================================
+  // INITIALIZE FILTERS
+  // ======================================================
+
+  useEffect(() => {
+    let initialFilters = {};
+
+    // ------------------------------------------
+    // URL filters have priority
+    // ------------------------------------------
+
+    if (searchParams.toString()) {
+      searchParams.forEach((value, key) => {
+        if (value) {
+          initialFilters[key] =
+            value
+              .split(",")
+              .filter(Boolean);
+        }
+      });
+    }
+
+    // ------------------------------------------
+    // If URL has no filters,
+    // restore session filters
+    // ------------------------------------------
+
+    if (
+      Object.keys(initialFilters).length === 0
+    ) {
+      try {
+        const savedFilters =
+          JSON.parse(
+            sessionStorage.getItem("filters")
+          );
+
+        if (
+          savedFilters &&
+          typeof savedFilters === "object"
+        ) {
+          initialFilters = savedFilters;
+        }
+      } catch (error) {
+        console.error(
+          "Error reading saved filters:",
+          error
+        );
+
+        initialFilters = {};
+      }
+    }
+
+    setFilters(initialFilters);
+
+    // Save restored filters
+    sessionStorage.setItem(
+      "filters",
+      JSON.stringify(initialFilters)
+    );
+
+  }, [searchParams]);
 
 
   // ======================================================
@@ -128,53 +196,101 @@ function ShoppingListing() {
     getSectionId,
     getCurrentOption
   ) {
-    const updatedFilters = {
-      ...filters,
-    };
+    setFilters((previousFilters) => {
+      const updatedFilters = {
+        ...previousFilters,
+      };
 
-    // Create section if it doesn't exist
-    if (!updatedFilters[getSectionId]) {
-      updatedFilters[getSectionId] = [
-        getCurrentOption,
-      ];
-    } else {
+      // Make a new array instead of mutating
+      // the previous state
+      const currentValues =
+        Array.isArray(
+          updatedFilters[getSectionId]
+        )
+          ? [
+              ...updatedFilters[
+                getSectionId
+              ],
+            ]
+          : [];
+
       const optionIndex =
-        updatedFilters[
-          getSectionId
-        ].indexOf(getCurrentOption);
+        currentValues.indexOf(
+          getCurrentOption
+        );
 
-      // Add option
+      // ------------------------------------------
+      // ADD OPTION
+      // ------------------------------------------
+
       if (optionIndex === -1) {
-        updatedFilters[
-          getSectionId
-        ].push(getCurrentOption);
+        currentValues.push(
+          getCurrentOption
+        );
       }
 
-      // Remove option
+      // ------------------------------------------
+      // REMOVE OPTION
+      // ------------------------------------------
+
       else {
-        updatedFilters[
-          getSectionId
-        ].splice(optionIndex, 1);
+        currentValues.splice(
+          optionIndex,
+          1
+        );
       }
 
-      // Remove empty section
-      if (
-        updatedFilters[getSectionId]
-          .length === 0
-      ) {
+      // ------------------------------------------
+      // Update section
+      // ------------------------------------------
+
+      if (currentValues.length > 0) {
+        updatedFilters[getSectionId] =
+          currentValues;
+      } else {
         delete updatedFilters[
           getSectionId
         ];
       }
-    }
 
-    setFilters(updatedFilters);
+      // ------------------------------------------
+      // Save filters
+      // ------------------------------------------
 
-    // Save filters
-    sessionStorage.setItem(
-      "filters",
-      JSON.stringify(updatedFilters)
-    );
+      sessionStorage.setItem(
+        "filters",
+        JSON.stringify(updatedFilters)
+      );
+
+      // ------------------------------------------
+      // Update URL ONCE
+      // ------------------------------------------
+
+      const queryString =
+        createSearchParamsHelper(
+          updatedFilters
+        );
+
+      if (queryString) {
+        setSearchParams(
+          new URLSearchParams(
+            queryString
+          ),
+          {
+            replace: true,
+          }
+        );
+      } else {
+        setSearchParams(
+          {},
+          {
+            replace: true,
+          }
+        );
+      }
+
+      return updatedFilters;
+    });
   }
 
 
@@ -214,7 +330,6 @@ function ShoppingListing() {
     const items =
       cartItems?.items || [];
 
-    // Find current product
     const existingItem =
       items.find(
         (item) =>
@@ -267,120 +382,11 @@ function ShoppingListing() {
 
 
   // ======================================================
-  // INITIALIZE FILTERS
-  //
-  // Priority:
-  // 1. URL category
-  // 2. Session storage
-  // 3. Empty filters
-  // ======================================================
-
-  useEffect(() => {
-    let initialFilters = {};
-
-    // ------------------------------------------
-    // Category from URL
-    // ------------------------------------------
-
-    if (categorySearchParam) {
-      initialFilters.category =
-        categorySearchParam
-          .split(",")
-          .filter(Boolean);
-    }
-
-    // ------------------------------------------
-    // If URL has no category,
-    // restore session filters
-    // ------------------------------------------
-
-    else {
-      try {
-        const savedFilters =
-          JSON.parse(
-            sessionStorage.getItem(
-              "filters"
-            )
-          );
-
-        if (
-          savedFilters &&
-          typeof savedFilters ===
-            "object"
-        ) {
-          initialFilters =
-            savedFilters;
-        }
-      } catch (error) {
-        console.error(
-          "Error reading saved filters:",
-          error
-        );
-
-        initialFilters = {};
-      }
-    }
-
-    setFilters(initialFilters);
-
-    // Make sure default sort exists
-    if (!sort) {
-      setSort("price-lowtohigh");
-    }
-  }, [categorySearchParam]);
-
-
-  // ======================================================
-  // SAVE FILTERS TO SESSION
-  // ======================================================
-
-  useEffect(() => {
-    sessionStorage.setItem(
-      "filters",
-      JSON.stringify(filters)
-    );
-  }, [filters]);
-
-
-  // ======================================================
-  // UPDATE URL WHEN FILTERS CHANGE
-  // ======================================================
-
-  useEffect(() => {
-    const queryString =
-      createSearchParamsHelper(
-        filters
-      );
-
-    if (queryString) {
-      setSearchParams(
-        new URLSearchParams(
-          queryString
-        ),
-        {
-          replace: true,
-        }
-      );
-    } else {
-      setSearchParams(
-        {},
-        {
-          replace: true,
-        }
-      );
-    }
-  }, [
-    filters,
-    setSearchParams,
-  ]);
-
-
-  // ======================================================
   // FETCH PRODUCTS
   // ======================================================
 
   useEffect(() => {
-    if (sort === null) return;
+    if (!sort) return;
 
     dispatch(
       fetchAllFilteredProducts({
@@ -412,6 +418,26 @@ function ShoppingListing() {
 
   function handleCloseDetails() {
     setOpenDetailsDialog(false);
+  }
+
+
+  // ======================================================
+  // CLEAR FILTERS
+  // ======================================================
+
+  function handleClearFilters() {
+    setFilters({});
+
+    sessionStorage.removeItem(
+      "filters"
+    );
+
+    setSearchParams(
+      {},
+      {
+        replace: true,
+      }
+    );
   }
 
 
@@ -473,8 +499,6 @@ function ShoppingListing() {
           "
         >
 
-          {/* Product count */}
-
           <div>
             <h2
               className="
@@ -487,9 +511,7 @@ function ShoppingListing() {
                     categorySearchParam
                       .charAt(0)
                       .toUpperCase() +
-                    categorySearchParam.slice(
-                      1
-                    )
+                    categorySearchParam.slice(1)
                   } Products`
                 : "All Products"}
             </h2>
@@ -524,10 +546,7 @@ function ShoppingListing() {
                 "
               >
                 <ArrowUpDownIcon
-                  className="
-                    h-4
-                    w-4
-                  "
+                  className="h-4 w-4"
                 />
 
                 <span>
@@ -550,13 +569,9 @@ function ShoppingListing() {
                   (sortItem) => (
                     <DropdownMenuRadioItem
                       key={sortItem.id}
-                      value={
-                        sortItem.id
-                      }
+                      value={sortItem.id}
                     >
-                      {
-                        sortItem.label
-                      }
+                      {sortItem.label}
                     </DropdownMenuRadioItem>
                   )
                 )}
@@ -601,6 +616,7 @@ function ShoppingListing() {
               Loading products...
             </span>
           </div>
+
         ) : productList &&
           productList.length > 0 ? (
 
@@ -680,13 +696,9 @@ function ShoppingListing() {
             <Button
               variant="outline"
               className="mt-5"
-              onClick={() => {
-                setFilters({});
-                sessionStorage.removeItem(
-                  "filters"
-                );
-                setSearchParams({});
-              }}
+              onClick={
+                handleClearFilters
+              }
             >
               Clear Filters
             </Button>
@@ -710,6 +722,7 @@ function ShoppingListing() {
           productDetails
         }
       />
+
     </div>
   );
 }

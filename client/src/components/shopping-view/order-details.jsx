@@ -297,8 +297,7 @@ function ShoppingOrderDetailsView({
                   <div className="text-right">
 
                     <p className="font-semibold">
-                      $
-                      {Number(
+                      RS .{Number(
                         item?.price || 0
                       ).toFixed(2)}
                     </p>
@@ -325,8 +324,7 @@ function ShoppingOrderDetailsView({
             </span>
 
             <span className="font-bold">
-              $
-              {Number(
+              RS .{Number(
                 orderDetails?.totalAmount || 0
               ).toFixed(2)}
             </span>

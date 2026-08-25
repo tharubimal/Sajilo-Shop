@@ -1,5 +1,9 @@
 const mongoose = require("mongoose");
 
+// =====================================================
+// ORDER ITEM
+// =====================================================
+
 const OrderItemSchema = new mongoose.Schema(
   {
     productId: {
@@ -19,6 +23,7 @@ const OrderItemSchema = new mongoose.Schema(
       default: "",
     },
 
+    // Actual selling price at order time
     price: {
       type: Number,
       required: true,
@@ -37,14 +42,21 @@ const OrderItemSchema = new mongoose.Schema(
       min: 0,
     },
 
+    // price * quantity
     itemTotal: {
       type: Number,
       required: true,
       min: 0,
     },
   },
-  { _id: false }
+  {
+    _id: false,
+  }
 );
+
+// =====================================================
+// ADDRESS
+// =====================================================
 
 const AddressSchema = new mongoose.Schema(
   {
@@ -78,8 +90,14 @@ const AddressSchema = new mongoose.Schema(
       trim: true,
     },
   },
-  { _id: false }
+  {
+    _id: false,
+  }
 );
+
+// =====================================================
+// ORDER
+// =====================================================
 
 const OrderSchema = new mongoose.Schema(
   {
@@ -92,12 +110,19 @@ const OrderSchema = new mongoose.Schema(
 
     cartItems: {
       type: [OrderItemSchema],
+
       required: true,
+
       validate: {
         validator: function (items) {
-          return Array.isArray(items) && items.length > 0;
+          return (
+            Array.isArray(items) &&
+            items.length > 0
+          );
         },
-        message: "Order must contain at least one item",
+
+        message:
+          "Order must contain at least one item",
       },
     },
 
@@ -108,6 +133,7 @@ const OrderSchema = new mongoose.Schema(
 
     orderStatus: {
       type: String,
+
       enum: [
         "pending",
         "confirmed",
@@ -117,37 +143,48 @@ const OrderSchema = new mongoose.Schema(
         "cancelled",
         "rejected",
       ],
+
       default: "pending",
+
       index: true,
     },
 
     paymentMethod: {
       type: String,
-      enum: ["cod", "esewa"],
+
+      enum: [
+        "cod",
+        "esewa",
+      ],
+
       default: "cod",
+
       index: true,
     },
 
     paymentStatus: {
       type: String,
+
       enum: [
         "pending",
         "paid",
         "failed",
         "refunded",
       ],
+
       default: "pending",
+
       index: true,
     },
 
-    // Original application amount
+    // Main order amount in NPR
     totalAmount: {
       type: Number,
       required: true,
       min: 0,
     },
 
-    // eSewa NPR amount
+    // eSewa amount in NPR
     totalAmountNpr: {
       type: Number,
       default: null,
@@ -156,7 +193,9 @@ const OrderSchema = new mongoose.Schema(
 
     orderDate: {
       type: Date,
+
       default: Date.now,
+
       index: true,
     },
 
@@ -183,10 +222,15 @@ const OrderSchema = new mongoose.Schema(
       trim: true,
     },
   },
+
   {
     timestamps: true,
   }
 );
+
+// =====================================================
+// INDEXES
+// =====================================================
 
 OrderSchema.index({
   userId: 1,
@@ -203,4 +247,12 @@ OrderSchema.index({
   paymentMethod: 1,
 });
 
-module.exports = mongoose.model("Order", OrderSchema);
+// =====================================================
+// MODEL
+// =====================================================
+
+module.exports =
+  mongoose.model(
+    "Order",
+    OrderSchema
+  );
