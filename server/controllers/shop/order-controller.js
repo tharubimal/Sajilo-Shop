@@ -24,19 +24,12 @@ const getProductSellingPrice = (product) => {
   const salePrice = Number(product.salePrice);
 
   // Sale price has priority
-  if (
-    Number.isFinite(salePrice) &&
-    salePrice > 0 &&
-    salePrice < price
-  ) {
+  if (Number.isFinite(salePrice) && salePrice > 0 && salePrice < price) {
     return salePrice;
   }
 
   // Otherwise normal price
-  if (
-    Number.isFinite(price) &&
-    price >= 0
-  ) {
+  if (Number.isFinite(price) && price >= 0) {
     return price;
   }
 
@@ -49,18 +42,10 @@ const validateAddress = (addressInfo) => {
     return "Delivery address is required";
   }
 
-  const requiredFields = [
-    "address",
-    "city",
-    "phone",
-    "pincode",
-  ];
+  const requiredFields = ["address", "city", "phone", "pincode"];
 
   for (const field of requiredFields) {
-    if (
-      !addressInfo[field] ||
-      String(addressInfo[field]).trim() === ""
-    ) {
+    if (!addressInfo[field] || String(addressInfo[field]).trim() === "") {
       return `${field} is required`;
     }
   }
@@ -68,15 +53,67 @@ const validateAddress = (addressInfo) => {
   return null;
 };
 
+const getVariantStock = (product, size, color) => {
+  if (!product.variants?.length) return Number(product.totalStock) || 0;
+
+  const variant = product.variants.find(
+    (item) => item.size === (size || "") && item.color === (color || ""),
+  );
+
+  return Number(variant?.stock) || 0;
+};
+
+const decrementProductStock = async (item) => {
+  const product = await Product.findById(item.productId).select("variants");
+
+  if (product?.variants?.length) {
+    return Product.findOneAndUpdate(
+      {
+        _id: item.productId,
+        totalStock: { $gte: item.quantity },
+        variants: {
+          $elemMatch: {
+            size: item.size || "",
+            color: item.color || "",
+            stock: { $gte: item.quantity },
+          },
+        },
+      },
+      {
+        $inc: {
+          totalStock: -item.quantity,
+          "variants.$[variant].stock": -item.quantity,
+        },
+      },
+      {
+        arrayFilters: [
+          {
+            "variant.size": item.size || "",
+            "variant.color": item.color || "",
+            "variant.stock": { $gte: item.quantity },
+          },
+        ],
+        new: true,
+      },
+    );
+  }
+
+  return Product.findOneAndUpdate(
+    {
+      _id: item.productId,
+      totalStock: { $gte: item.quantity },
+    },
+    { $inc: { totalStock: -item.quantity } },
+    { new: true },
+  );
+};
+
 // =====================================================
 // BUILD VALIDATED ORDER ITEMS
 // =====================================================
 
 const buildValidatedOrderItems = async (cartItems) => {
-  if (
-    !Array.isArray(cartItems) ||
-    cartItems.length === 0
-  ) {
+  if (!Array.isArray(cartItems) || cartItems.length === 0) {
     throw new Error("Cart is empty");
   }
 
@@ -103,10 +140,7 @@ const buildValidatedOrderItems = async (cartItems) => {
 
     const quantity = Number(item.quantity);
 
-    if (
-      !Number.isInteger(quantity) ||
-      quantity <= 0
-    ) {
+    if (!Number.isInteger(quantity) || quantity <= 0) {
       throw new Error("Invalid product quantity");
     }
 
@@ -114,25 +148,21 @@ const buildValidatedOrderItems = async (cartItems) => {
     // Get product from database
     // -----------------------------------------------
 
-    const product =
-      await Product.findById(item.productId);
+    const product = await Product.findById(item.productId);
 
     if (!product) {
-      throw new Error(
-        `Product not found: ${item.productId}`
-      );
+      throw new Error(`Product not found: ${item.productId}`);
     }
 
     // -----------------------------------------------
     // Stock validation
     // -----------------------------------------------
 
-    const availableStock =
-      Number(product.totalStock) || 0;
+    const availableStock = getVariantStock(product, item.size, item.color);
 
     if (availableStock < quantity) {
       throw new Error(
-        `Not enough stock for ${product.title}. Available stock: ${availableStock}`
+        `Not enough stock for ${product.title}. Available stock: ${availableStock}`,
       );
     }
 
@@ -140,21 +170,17 @@ const buildValidatedOrderItems = async (cartItems) => {
     // Get real selling price
     // -----------------------------------------------
 
-    const sellingPrice =
-      getProductSellingPrice(product);
+    const sellingPrice = getProductSellingPrice(product);
 
     if (sellingPrice === null) {
-      throw new Error(
-        `Invalid price for ${product.title}`
-      );
+      throw new Error(`Invalid price for ${product.title}`);
     }
 
     // -----------------------------------------------
     // Calculate item total
     // -----------------------------------------------
 
-    const itemTotal =
-      sellingPrice * quantity;
+    const itemTotal = sellingPrice * quantity;
 
     // -----------------------------------------------
     // Store order item
@@ -169,14 +195,15 @@ const buildValidatedOrderItems = async (cartItems) => {
 
       price: Number(product.price) || 0,
 
-      salePrice:
-        Number(product.salePrice) || 0,
+      salePrice: Number(product.salePrice) || 0,
+
+      size: item.size || "",
+
+      color: item.color || "",
 
       quantity,
 
-      itemTotal: Number(
-        itemTotal.toFixed(2)
-      ),
+      itemTotal: Number(itemTotal.toFixed(2)),
     });
 
     // -----------------------------------------------
@@ -190,9 +217,7 @@ const buildValidatedOrderItems = async (cartItems) => {
     cartItems: validatedItems,
 
     // Product prices are already NPR
-    totalAmount: Number(
-      totalAmount.toFixed(2)
-    ),
+    totalAmount: Number(totalAmount.toFixed(2)),
   };
 };
 
@@ -202,20 +227,13 @@ const buildValidatedOrderItems = async (cartItems) => {
 
 const createOrder = async (req, res) => {
   try {
-    const {
-      userId,
-      cartItems,
-      addressInfo,
-    } = req.body;
+    const { userId, cartItems, addressInfo } = req.body;
 
     // -----------------------------------------------
     // Validate user
     // -----------------------------------------------
 
-    if (
-      !userId ||
-      !isValidObjectId(userId)
-    ) {
+    if (!userId || !isValidObjectId(userId)) {
       return res.status(400).json({
         success: false,
         message: "Valid user ID is required",
@@ -226,8 +244,7 @@ const createOrder = async (req, res) => {
     // Validate address
     // -----------------------------------------------
 
-    const addressError =
-      validateAddress(addressInfo);
+    const addressError = validateAddress(addressInfo);
 
     if (addressError) {
       return res.status(400).json({
@@ -240,45 +257,19 @@ const createOrder = async (req, res) => {
     // Validate cart and prices
     // -----------------------------------------------
 
-    const validatedOrder =
-      await buildValidatedOrderItems(
-        cartItems
-      );
+    const validatedOrder = await buildValidatedOrderItems(cartItems);
 
     // -----------------------------------------------
     // Reduce stock
     // -----------------------------------------------
 
-    for (
-      const item of validatedOrder.cartItems
-    ) {
-      const updatedProduct =
-        await Product.findOneAndUpdate(
-          {
-            _id: item.productId,
-
-            totalStock: {
-              $gte: item.quantity,
-            },
-          },
-
-          {
-            $inc: {
-              totalStock:
-                -item.quantity,
-            },
-          },
-
-          {
-            new: true,
-          }
-        );
+    for (const item of validatedOrder.cartItems) {
+      const updatedProduct = await decrementProductStock(item);
 
       if (!updatedProduct) {
         return res.status(400).json({
           success: false,
-          message:
-            `Not enough stock for ${item.title}`,
+          message: `Not enough stock for ${item.title}`,
         });
       }
     }
@@ -290,24 +281,18 @@ const createOrder = async (req, res) => {
     const order = new Order({
       userId,
 
-      cartItems:
-        validatedOrder.cartItems,
+      cartItems: validatedOrder.cartItems,
 
       addressInfo: {
-        address:
-          addressInfo.address.trim(),
+        address: addressInfo.address.trim(),
 
-        city:
-          addressInfo.city.trim(),
+        city: addressInfo.city.trim(),
 
-        phone:
-          addressInfo.phone.trim(),
+        phone: addressInfo.phone.trim(),
 
-        pincode:
-          addressInfo.pincode.trim(),
+        pincode: addressInfo.pincode.trim(),
 
-        notes:
-          addressInfo.notes?.trim() || "",
+        notes: addressInfo.notes?.trim() || "",
       },
 
       orderStatus: "confirmed",
@@ -317,18 +302,15 @@ const createOrder = async (req, res) => {
       paymentStatus: "pending",
 
       // NPR
-      totalAmount:
-        validatedOrder.totalAmount,
+      totalAmount: validatedOrder.totalAmount,
 
       // NPR
-      totalAmountNpr:
-        validatedOrder.totalAmount,
+      totalAmountNpr: validatedOrder.totalAmount,
 
       orderDate: new Date(),
     });
 
-    const createdOrder =
-      await order.save();
+    const createdOrder = await order.save();
 
     // -----------------------------------------------
     // Clear cart
@@ -341,34 +323,25 @@ const createOrder = async (req, res) => {
         $set: {
           items: [],
         },
-      }
+      },
     );
 
     return res.status(201).json({
       success: true,
 
-      message:
-        "COD order created successfully",
+      message: "COD order created successfully",
 
-      orderId:
-        createdOrder._id,
+      orderId: createdOrder._id,
 
-      data:
-        createdOrder,
+      data: createdOrder,
     });
-
   } catch (error) {
-    console.error(
-      "Create COD order error:",
-      error
-    );
+    console.error("Create COD order error:", error);
 
     return res.status(500).json({
       success: false,
 
-      message:
-        error.message ||
-        "Error while creating order",
+      message: error.message || "Error while creating order",
     });
   }
 };
@@ -379,23 +352,16 @@ const createOrder = async (req, res) => {
 
 const capturePayment = async (req, res) => {
   try {
-    const {
-      orderId,
-      paymentId,
-    } = req.body;
+    const { orderId, paymentId } = req.body;
 
     // -----------------------------------------------
     // Validate order ID
     // -----------------------------------------------
 
-    if (
-      !orderId ||
-      !isValidObjectId(orderId)
-    ) {
+    if (!orderId || !isValidObjectId(orderId)) {
       return res.status(400).json({
         success: false,
-        message:
-          "Valid order ID is required",
+        message: "Valid order ID is required",
       });
     }
 
@@ -403,14 +369,12 @@ const capturePayment = async (req, res) => {
     // Find order
     // -----------------------------------------------
 
-    const order =
-      await Order.findById(orderId);
+    const order = await Order.findById(orderId);
 
     if (!order) {
       return res.status(404).json({
         success: false,
-        message:
-          "Order not found",
+        message: "Order not found",
       });
     }
 
@@ -418,13 +382,10 @@ const capturePayment = async (req, res) => {
     // Check payment method
     // -----------------------------------------------
 
-    if (
-      order.paymentMethod !== "cod"
-    ) {
+    if (order.paymentMethod !== "cod") {
       return res.status(400).json({
         success: false,
-        message:
-          "This order is not a COD order",
+        message: "This order is not a COD order",
       });
     }
 
@@ -432,13 +393,10 @@ const capturePayment = async (req, res) => {
     // Already paid
     // -----------------------------------------------
 
-    if (
-      order.paymentStatus === "paid"
-    ) {
+    if (order.paymentStatus === "paid") {
       return res.status(200).json({
         success: true,
-        message:
-          "Payment already completed",
+        message: "Payment already completed",
 
         data: order,
       });
@@ -450,14 +408,10 @@ const capturePayment = async (req, res) => {
 
     order.paymentStatus = "paid";
 
-    order.paymentId =
-      paymentId || null;
+    order.paymentId = paymentId || null;
 
-    if (
-      order.orderStatus === "confirmed"
-    ) {
-      order.orderStatus =
-        "delivered";
+    if (order.orderStatus === "confirmed") {
+      order.orderStatus = "delivered";
     }
 
     await order.save();
@@ -465,26 +419,19 @@ const capturePayment = async (req, res) => {
     return res.status(200).json({
       success: true,
 
-      message:
-        "COD payment captured successfully",
+      message: "COD payment captured successfully",
 
       data: order,
     });
-
   } catch (error) {
-    console.error(
-      "Capture COD payment error:",
-      error
-    );
+    console.error("Capture COD payment error:", error);
 
     return res.status(500).json({
       success: false,
 
-      message:
-        "Error while capturing payment",
+      message: "Error while capturing payment",
 
-      error:
-        error.message,
+      error: error.message,
     });
   }
 };
@@ -495,25 +442,17 @@ const capturePayment = async (req, res) => {
 
 const createEsewaOrder = async (req, res) => {
   try {
-    const {
-      userId,
-      cartItems,
-      addressInfo,
-    } = req.body;
+    const { userId, cartItems, addressInfo } = req.body;
 
     // -----------------------------------------------
     // Validate user
     // -----------------------------------------------
 
-    if (
-      !userId ||
-      !isValidObjectId(userId)
-    ) {
+    if (!userId || !isValidObjectId(userId)) {
       return res.status(400).json({
         success: false,
 
-        message:
-          "Valid user ID is required",
+        message: "Valid user ID is required",
       });
     }
 
@@ -521,8 +460,7 @@ const createEsewaOrder = async (req, res) => {
     // Validate address
     // -----------------------------------------------
 
-    const addressError =
-      validateAddress(addressInfo);
+    const addressError = validateAddress(addressInfo);
 
     if (addressError) {
       return res.status(400).json({
@@ -536,10 +474,7 @@ const createEsewaOrder = async (req, res) => {
     // Validate cart
     // -----------------------------------------------
 
-    const validatedOrder =
-      await buildValidatedOrderItems(
-        cartItems
-      );
+    const validatedOrder = await buildValidatedOrderItems(cartItems);
 
     // =================================================
     // IMPORTANT
@@ -556,22 +491,13 @@ const createEsewaOrder = async (req, res) => {
     // DO NOT convert USD -> NPR.
     // =================================================
 
-    const totalAmountNpr =
-      Number(
-        validatedOrder.totalAmount
-      );
+    const totalAmountNpr = Number(validatedOrder.totalAmount);
 
-    if (
-      !Number.isFinite(
-        totalAmountNpr
-      ) ||
-      totalAmountNpr <= 0
-    ) {
+    if (!Number.isFinite(totalAmountNpr) || totalAmountNpr <= 0) {
       return res.status(400).json({
         success: false,
 
-        message:
-          "Invalid order amount",
+        message: "Invalid order amount",
       });
     }
 
@@ -579,15 +505,13 @@ const createEsewaOrder = async (req, res) => {
     // Frontend URL
     // -----------------------------------------------
 
-    const frontendUrl =
-      process.env.FRONTEND_URL;
+    const frontendUrl = process.env.FRONTEND_URL;
 
     if (!frontendUrl) {
       return res.status(500).json({
         success: false,
 
-        message:
-          "FRONTEND_URL is not configured",
+        message: "FRONTEND_URL is not configured",
       });
     }
 
@@ -595,10 +519,9 @@ const createEsewaOrder = async (req, res) => {
     // Transaction UUID
     // -----------------------------------------------
 
-    const transactionUuid =
-      `${Date.now()}-${crypto
-        .randomBytes(8)
-        .toString("hex")}`;
+    const transactionUuid = `${Date.now()}-${crypto
+      .randomBytes(8)
+      .toString("hex")}`;
 
     // -----------------------------------------------
     // Create pending order
@@ -607,24 +530,18 @@ const createEsewaOrder = async (req, res) => {
     const order = new Order({
       userId,
 
-      cartItems:
-        validatedOrder.cartItems,
+      cartItems: validatedOrder.cartItems,
 
       addressInfo: {
-        address:
-          addressInfo.address.trim(),
+        address: addressInfo.address.trim(),
 
-        city:
-          addressInfo.city.trim(),
+        city: addressInfo.city.trim(),
 
-        phone:
-          addressInfo.phone.trim(),
+        phone: addressInfo.phone.trim(),
 
-        pincode:
-          addressInfo.pincode.trim(),
+        pincode: addressInfo.pincode.trim(),
 
-        notes:
-          addressInfo.notes?.trim() || "",
+        notes: addressInfo.notes?.trim() || "",
       },
 
       orderStatus: "pending",
@@ -634,15 +551,12 @@ const createEsewaOrder = async (req, res) => {
       paymentStatus: "pending",
 
       // NPR
-      totalAmount:
-        totalAmountNpr,
+      totalAmount: totalAmountNpr,
 
       // NPR
-      totalAmountNpr:
-        totalAmountNpr,
+      totalAmountNpr: totalAmountNpr,
 
-      transactionId:
-        transactionUuid,
+      transactionId: transactionUuid,
 
       orderDate: new Date(),
     });
@@ -653,62 +567,48 @@ const createEsewaOrder = async (req, res) => {
     // eSewa URLs
     // -----------------------------------------------
 
-    const successUrl =
-      `${frontendUrl}/shop/esewa-return`;
+    const successUrl = `${frontendUrl}/shop/esewa-return`;
 
-    const failureUrl =
-      `${frontendUrl}/shop/esewa-cancel`;
+    const failureUrl = `${frontendUrl}/shop/esewa-cancel`;
 
     // -----------------------------------------------
     // Build eSewa payment
     // -----------------------------------------------
 
-    const payment =
-      buildEsewaPayment({
-        amount:
-          totalAmountNpr,
+    const payment = buildEsewaPayment({
+      amount: totalAmountNpr,
 
-        taxAmount: 0,
+      taxAmount: 0,
 
-        totalAmount:
-          totalAmountNpr,
+      totalAmount: totalAmountNpr,
 
-        transactionUuid,
+      transactionUuid,
 
-        successUrl,
+      successUrl,
 
-        failureUrl,
-      });
+      failureUrl,
+    });
 
     return res.status(201).json({
       success: true,
 
-      gatewayUrl:
-        payment.gatewayUrl,
+      gatewayUrl: payment.gatewayUrl,
 
-      fields:
-        payment.fields,
+      fields: payment.fields,
 
-      orderId:
-        order._id,
+      orderId: order._id,
 
       transactionUuid,
 
       totalAmountNpr,
     });
-
   } catch (error) {
-    console.error(
-      "eSewa create order error:",
-      error
-    );
+    console.error("eSewa create order error:", error);
 
     return res.status(500).json({
       success: false,
 
-      message:
-        error.message ||
-        "Error while creating eSewa payment",
+      message: error.message || "Error while creating eSewa payment",
     });
   }
 };
@@ -717,15 +617,9 @@ const createEsewaOrder = async (req, res) => {
 // ESEWA - VERIFY PAYMENT
 // =====================================================
 
-const verifyEsewaPayment = async (
-  req,
-  res
-) => {
+const verifyEsewaPayment = async (req, res) => {
   try {
-    const {
-      data,
-      orderId,
-    } = req.body;
+    const { data, orderId } = req.body;
 
     // -----------------------------------------------
     // Validate callback data
@@ -735,8 +629,7 @@ const verifyEsewaPayment = async (
       return res.status(400).json({
         success: false,
 
-        message:
-          "Missing eSewa callback data",
+        message: "Missing eSewa callback data",
       });
     }
 
@@ -744,15 +637,11 @@ const verifyEsewaPayment = async (
     // Validate order ID
     // -----------------------------------------------
 
-    if (
-      !orderId ||
-      !isValidObjectId(orderId)
-    ) {
+    if (!orderId || !isValidObjectId(orderId)) {
       return res.status(400).json({
         success: false,
 
-        message:
-          "Valid order ID is required",
+        message: "Valid order ID is required",
       });
     }
 
@@ -763,20 +652,14 @@ const verifyEsewaPayment = async (
     let payload;
 
     try {
-      payload =
-        verifyEsewaCallback(data);
-
+      payload = verifyEsewaCallback(data);
     } catch (error) {
-      console.error(
-        "eSewa callback verification error:",
-        error
-      );
+      console.error("eSewa callback verification error:", error);
 
       return res.status(400).json({
         success: false,
 
-        message:
-          "Payment verification failed",
+        message: "Payment verification failed",
       });
     }
 
@@ -784,15 +667,13 @@ const verifyEsewaPayment = async (
     // Find order
     // -----------------------------------------------
 
-    const order =
-      await Order.findById(orderId);
+    const order = await Order.findById(orderId);
 
     if (!order) {
       return res.status(404).json({
         success: false,
 
-        message:
-          "Order not found",
+        message: "Order not found",
       });
     }
 
@@ -800,15 +681,11 @@ const verifyEsewaPayment = async (
     // Check payment method
     // -----------------------------------------------
 
-    if (
-      order.paymentMethod !==
-      "esewa"
-    ) {
+    if (order.paymentMethod !== "esewa") {
       return res.status(400).json({
         success: false,
 
-        message:
-          "This is not an eSewa order",
+        message: "This is not an eSewa order",
       });
     }
 
@@ -816,15 +693,11 @@ const verifyEsewaPayment = async (
     // Already paid
     // -----------------------------------------------
 
-    if (
-      order.paymentStatus ===
-      "paid"
-    ) {
+    if (order.paymentStatus === "paid") {
       return res.status(200).json({
         success: true,
 
-        message:
-          "Payment already verified",
+        message: "Payment already verified",
 
         data: order,
       });
@@ -834,15 +707,11 @@ const verifyEsewaPayment = async (
     // VERIFY TRANSACTION UUID
     // =================================================
 
-    if (
-      payload.transaction_uuid !==
-      order.transactionId
-    ) {
+    if (payload.transaction_uuid !== order.transactionId) {
       return res.status(400).json({
         success: false,
 
-        message:
-          "Transaction ID does not match",
+        message: "Transaction ID does not match",
       });
     }
 
@@ -852,14 +721,12 @@ const verifyEsewaPayment = async (
 
     if (
       payload.product_code &&
-      payload.product_code !==
-        process.env.ESEWA_PRODUCT_CODE
+      payload.product_code !== process.env.ESEWA_PRODUCT_CODE
     ) {
       return res.status(400).json({
         success: false,
 
-        message:
-          "Invalid eSewa product code",
+        message: "Invalid eSewa product code",
       });
     }
 
@@ -867,32 +734,20 @@ const verifyEsewaPayment = async (
     // VERIFY NPR AMOUNT
     // =================================================
 
-    const expectedNprAmount =
-      Number(
-        order.totalAmountNpr ||
-        order.totalAmount ||
-        0
-      );
+    const expectedNprAmount = Number(
+      order.totalAmountNpr || order.totalAmount || 0,
+    );
 
-    const callbackAmount =
-      Number(
-        payload.total_amount
-      );
+    const callbackAmount = Number(payload.total_amount);
 
     if (
-      !Number.isFinite(
-        callbackAmount
-      ) ||
-      Math.abs(
-        callbackAmount -
-        expectedNprAmount
-      ) > 0.01
+      !Number.isFinite(callbackAmount) ||
+      Math.abs(callbackAmount - expectedNprAmount) > 0.01
     ) {
       return res.status(400).json({
         success: false,
 
-        message:
-          "Payment amount does not match",
+        message: "Payment amount does not match",
       });
     }
 
@@ -900,39 +755,29 @@ const verifyEsewaPayment = async (
     // CHECK PAYMENT STATUS WITH ESEWA
     // =================================================
 
-    const statusResult =
-      await checkEsewaStatus({
-        transactionUuid:
-          order.transactionId,
+    const statusResult = await checkEsewaStatus({
+      transactionUuid: order.transactionId,
 
-        totalAmount:
-          expectedNprAmount.toFixed(2),
-      });
+      totalAmount: expectedNprAmount.toFixed(2),
+    });
 
     // =================================================
     // PAYMENT FAILED
     // =================================================
 
-    if (
-      statusResult.status !==
-      "COMPLETE"
-    ) {
-      order.paymentStatus =
-        "failed";
+    if (statusResult.status !== "COMPLETE") {
+      order.paymentStatus = "failed";
 
-      order.orderStatus =
-        "cancelled";
+      order.orderStatus = "cancelled";
 
-      order.paymentResponse =
-        statusResult;
+      order.paymentResponse = statusResult;
 
       await order.save();
 
       return res.status(400).json({
         success: false,
 
-        message:
-          `Payment not completed: ${statusResult.status}`,
+        message: `Payment not completed: ${statusResult.status}`,
       });
     }
 
@@ -940,44 +785,18 @@ const verifyEsewaPayment = async (
     // REDUCE STOCK
     // =================================================
 
-    for (
-      const item of order.cartItems
-    ) {
-      const product =
-        await Product.findOneAndUpdate(
-          {
-            _id: item.productId,
-
-            totalStock: {
-              $gte:
-                item.quantity,
-            },
-          },
-
-          {
-            $inc: {
-              totalStock:
-                -item.quantity,
-            },
-          },
-
-          {
-            new: true,
-          }
-        );
+    for (const item of order.cartItems) {
+      const product = await decrementProductStock(item);
 
       if (!product) {
-        order.paymentStatus =
-          "paid";
+        order.paymentStatus = "paid";
 
-        order.orderStatus =
-          "pending";
+        order.orderStatus = "pending";
 
         order.paymentResponse = {
           ...payload,
 
-          stockError:
-            `Not enough stock for ${item.title}`,
+          stockError: `Not enough stock for ${item.title}`,
         };
 
         await order.save();
@@ -985,8 +804,7 @@ const verifyEsewaPayment = async (
         return res.status(400).json({
           success: false,
 
-          message:
-            `Not enough stock for ${item.title}`,
+          message: `Not enough stock for ${item.title}`,
         });
       }
     }
@@ -995,26 +813,19 @@ const verifyEsewaPayment = async (
     // SUCCESS
     // =================================================
 
-    order.paymentStatus =
-      "paid";
+    order.paymentStatus = "paid";
 
-    order.orderStatus =
-      "confirmed";
+    order.orderStatus = "confirmed";
 
     // NPR
-    order.totalAmountNpr =
-      expectedNprAmount;
+    order.totalAmountNpr = expectedNprAmount;
 
     // NPR
-    order.totalAmount =
-      expectedNprAmount;
+    order.totalAmount = expectedNprAmount;
 
-    order.paymentId =
-      payload.transaction_code ||
-      payload.transaction_uuid;
+    order.paymentId = payload.transaction_code || payload.transaction_uuid;
 
-    order.paymentResponse =
-      payload;
+    order.paymentResponse = payload;
 
     await order.save();
 
@@ -1024,41 +835,32 @@ const verifyEsewaPayment = async (
 
     await Cart.findOneAndUpdate(
       {
-        userId:
-          order.userId,
+        userId: order.userId,
       },
 
       {
         $set: {
           items: [],
         },
-      }
+      },
     );
 
     return res.status(200).json({
       success: true,
 
-      message:
-        "eSewa payment successful",
+      message: "eSewa payment successful",
 
-      data:
-        order,
+      data: order,
     });
-
   } catch (error) {
-    console.error(
-      "eSewa verification error:",
-      error
-    );
+    console.error("eSewa verification error:", error);
 
     return res.status(500).json({
       success: false,
 
-      message:
-        "Error while verifying eSewa payment",
+      message: "Error while verifying eSewa payment",
 
-      error:
-        error.message,
+      error: error.message,
     });
   }
 };
@@ -1067,57 +869,40 @@ const verifyEsewaPayment = async (
 // GET ALL ORDERS BY USER
 // =====================================================
 
-const getAllOrdersByUser = async (
-  req,
-  res
-) => {
+const getAllOrdersByUser = async (req, res) => {
   try {
-    const {
-      userId,
-    } = req.params;
+    const { userId } = req.params;
 
-    if (
-      !userId ||
-      !isValidObjectId(userId)
-    ) {
+    if (!userId || !isValidObjectId(userId)) {
       return res.status(400).json({
         success: false,
 
-        message:
-          "Valid user ID is required",
+        message: "Valid user ID is required",
       });
     }
 
-    const orders =
-      await Order.find({
-        userId,
+    const orders = await Order.find({
+      userId,
+    })
+      .sort({
+        orderDate: -1,
       })
-        .sort({
-          orderDate: -1,
-        })
-        .lean();
+      .lean();
 
     return res.status(200).json({
       success: true,
 
-      data:
-        orders,
+      data: orders,
     });
-
   } catch (error) {
-    console.error(
-      "Get user orders error:",
-      error
-    );
+    console.error("Get user orders error:", error);
 
     return res.status(500).json({
       success: false,
 
-      message:
-        "Error while getting orders",
+      message: "Error while getting orders",
 
-      error:
-        error.message,
+      error: error.message,
     });
   }
 };
@@ -1126,61 +911,42 @@ const getAllOrdersByUser = async (
 // GET ORDER DETAILS
 // =====================================================
 
-const getOrderDetails = async (
-  req,
-  res
-) => {
+const getOrderDetails = async (req, res) => {
   try {
-    const {
-      id,
-    } = req.params;
+    const { id } = req.params;
 
-    if (
-      !id ||
-      !isValidObjectId(id)
-    ) {
+    if (!id || !isValidObjectId(id)) {
       return res.status(400).json({
         success: false,
 
-        message:
-          "Valid order ID is required",
+        message: "Valid order ID is required",
       });
     }
 
-    const order =
-      await Order.findById(id)
-        .lean();
+    const order = await Order.findById(id).lean();
 
     if (!order) {
       return res.status(404).json({
         success: false,
 
-        message:
-          "Order not found",
+        message: "Order not found",
       });
     }
 
     return res.status(200).json({
       success: true,
 
-      data:
-        order,
+      data: order,
     });
-
   } catch (error) {
-    console.error(
-      "Get order details error:",
-      error
-    );
+    console.error("Get order details error:", error);
 
     return res.status(500).json({
       success: false,
 
-      message:
-        "Error while getting order details",
+      message: "Error while getting order details",
 
-      error:
-        error.message,
+      error: error.message,
     });
   }
 };

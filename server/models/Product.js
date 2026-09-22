@@ -10,9 +10,23 @@ const ProductSchema = new mongoose.Schema(
     price: Number,
     salePrice: Number,
     totalStock: Number,
+    size: String,
+    color: String,
+    sizes: [String],
+    colors: [String],
+    sizeStock: { type: Map, of: Number, default: {} },
+    colorStock: { type: Map, of: Number, default: {} },
+    variants: [
+      {
+        _id: false,
+        size: String,
+        color: String,
+        stock: { type: Number, min: 0, default: 0 },
+      },
+    ],
     averageReview: Number,
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 module.exports = mongoose.model("Product", ProductSchema);

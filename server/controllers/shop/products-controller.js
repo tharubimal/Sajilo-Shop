@@ -49,21 +49,17 @@ const getFilteredProducts = async (req, res) => {
       const keyword = search.trim();
 
       // Escape special regex characters
-      const escapedKeyword = keyword.replace(
-        /[.*+?^${}()|[\]\\]/g,
-        "\\$&"
-      );
+      const escapedKeyword = keyword.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-      const searchRegex = new RegExp(
-        escapedKeyword,
-        "i"
-      );
+      const searchRegex = new RegExp(escapedKeyword, "i");
 
       filters.$or = [
         { title: searchRegex },
         { description: searchRegex },
         { category: searchRegex },
         { brand: searchRegex },
+        { size: searchRegex },
+        { color: searchRegex },
       ];
     }
 
@@ -108,10 +104,7 @@ const getFilteredProducts = async (req, res) => {
       count: products.length,
     });
   } catch (error) {
-    console.error(
-      "Error fetching filtered products:",
-      error
-    );
+    console.error("Error fetching filtered products:", error);
 
     res.status(500).json({
       success: false,
@@ -141,10 +134,7 @@ const getProductDetails = async (req, res) => {
       data: product,
     });
   } catch (error) {
-    console.error(
-      "Error fetching product details:",
-      error
-    );
+    console.error("Error fetching product details:", error);
 
     res.status(500).json({
       success: false,

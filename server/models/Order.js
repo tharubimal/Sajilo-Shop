@@ -42,6 +42,10 @@ const OrderItemSchema = new mongoose.Schema(
       min: 0,
     },
 
+    size: String,
+
+    color: String,
+
     // price * quantity
     itemTotal: {
       type: Number,
@@ -51,7 +55,7 @@ const OrderItemSchema = new mongoose.Schema(
   },
   {
     _id: false,
-  }
+  },
 );
 
 // =====================================================
@@ -92,7 +96,7 @@ const AddressSchema = new mongoose.Schema(
   },
   {
     _id: false,
-  }
+  },
 );
 
 // =====================================================
@@ -115,14 +119,10 @@ const OrderSchema = new mongoose.Schema(
 
       validate: {
         validator: function (items) {
-          return (
-            Array.isArray(items) &&
-            items.length > 0
-          );
+          return Array.isArray(items) && items.length > 0;
         },
 
-        message:
-          "Order must contain at least one item",
+        message: "Order must contain at least one item",
       },
     },
 
@@ -152,10 +152,7 @@ const OrderSchema = new mongoose.Schema(
     paymentMethod: {
       type: String,
 
-      enum: [
-        "cod",
-        "esewa",
-      ],
+      enum: ["cod", "esewa"],
 
       default: "cod",
 
@@ -165,12 +162,7 @@ const OrderSchema = new mongoose.Schema(
     paymentStatus: {
       type: String,
 
-      enum: [
-        "pending",
-        "paid",
-        "failed",
-        "refunded",
-      ],
+      enum: ["pending", "paid", "failed", "refunded"],
 
       default: "pending",
 
@@ -225,7 +217,7 @@ const OrderSchema = new mongoose.Schema(
 
   {
     timestamps: true,
-  }
+  },
 );
 
 // =====================================================
@@ -251,8 +243,4 @@ OrderSchema.index({
 // MODEL
 // =====================================================
 
-module.exports =
-  mongoose.model(
-    "Order",
-    OrderSchema
-  );
+module.exports = mongoose.model("Order", OrderSchema);

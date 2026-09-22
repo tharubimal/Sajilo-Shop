@@ -1,6 +1,55 @@
 const { imageUploadUtil } = require("../../helpers/cloudinary");
 const Product = require("../../models/Product");
 
+const normalizeOptions = (value) => {
+  if (Array.isArray(value)) {
+    return value.map((item) => String(item).trim()).filter(Boolean);
+  }
+
+  return String(value || "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+};
+
+const normalizeStockOptions = (value) => {
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    return value;
+  }
+
+  return String(value || "")
+    .split(",")
+    .reduce((stock, item) => {
+      const [option, amount] = item.split(":");
+      if (option?.trim() && amount !== undefined) {
+        stock[option.trim()] = Math.max(0, Number(amount) || 0);
+      }
+      return stock;
+    }, {});
+};
+
+const normalizeVariants = (value) => {
+  if (Array.isArray(value)) return value;
+
+  return String(value || "")
+    .split(",")
+    .map((item) => {
+      const [combination, amount] = item.split(":");
+      const [size, color] = String(combination || "").split("|");
+
+      if (!size?.trim() || !color?.trim() || amount === undefined) {
+        return null;
+      }
+
+      return {
+        size: size.trim(),
+        color: color.trim(),
+        stock: Math.max(0, Number(amount) || 0),
+      };
+    })
+    .filter(Boolean);
+};
+
 const handleImageUpload = async (req, res) => {
   try {
     const b64 = Buffer.from(req.file.buffer).toString("base64");
@@ -32,6 +81,13 @@ const addProduct = async (req, res) => {
       price,
       salePrice,
       totalStock,
+      size,
+      color,
+      sizes,
+      colors,
+      sizeStock,
+      colorStock,
+      variants,
       averageReview,
     } = req.body;
 
@@ -46,6 +102,13 @@ const addProduct = async (req, res) => {
       price,
       salePrice,
       totalStock,
+      size,
+      color,
+      sizes: normalizeOptions(sizes ?? size),
+      colors: normalizeOptions(colors ?? color),
+      sizeStock: normalizeStockOptions(sizeStock),
+      colorStock: normalizeStockOptions(colorStock),
+      variants: normalizeVariants(variants),
       averageReview,
     });
 
@@ -94,6 +157,13 @@ const editProduct = async (req, res) => {
       price,
       salePrice,
       totalStock,
+      size,
+      color,
+      sizes,
+      colors,
+      sizeStock,
+      colorStock,
+      variants,
       averageReview,
     } = req.body;
 
@@ -111,7 +181,27 @@ const editProduct = async (req, res) => {
     findProduct.price = price === "" ? 0 : price || findProduct.price;
     findProduct.salePrice =
       salePrice === "" ? 0 : salePrice || findProduct.salePrice;
-    findProduct.totalStock = totalStock || findProduct.totalStock;
+    findProduct.totalStock =
+      totalStock === "" || totalStock === undefined
+        ? findProduct.totalStock
+        : totalStock;
+    findProduct.size = size === undefined ? findProduct.size : size;
+    findProduct.color = color === undefined ? findProduct.color : color;
+    if (sizes !== undefined || size !== undefined) {
+      findProduct.sizes = normalizeOptions(sizes ?? size);
+    }
+    if (colors !== undefined || color !== undefined) {
+      findProduct.colors = normalizeOptions(colors ?? color);
+    }
+    if (sizeStock !== undefined) {
+      findProduct.sizeStock = normalizeStockOptions(sizeStock);
+    }
+    if (colorStock !== undefined) {
+      findProduct.colorStock = normalizeStockOptions(colorStock);
+    }
+    if (variants !== undefined) {
+      findProduct.variants = normalizeVariants(variants);
+    }
     findProduct.image = image || findProduct.image;
     findProduct.averageReview = averageReview || findProduct.averageReview;
 
