@@ -43,7 +43,6 @@ export const registerFormControls = [
   },
 ];
 
-
 // ======================================================
 // ADMIN - ADD PRODUCT
 // ======================================================
@@ -108,8 +107,42 @@ export const addProductFormElements = [
     type: "number",
     placeholder: "Enter total stock",
   },
+  {
+    label: "Sizes",
+    name: "sizes",
+    componentType: "input",
+    type: "text",
+    placeholder: "Enter sizes separated by commas (e.g. 29, 30, 31, 32)",
+  },
+  {
+    label: "Colors",
+    name: "colors",
+    componentType: "input",
+    type: "text",
+    placeholder: "Enter colors separated by commas (e.g. Black, Blue, White)",
+  },
+  {
+    label: "Size Stock",
+    name: "sizeStock",
+    componentType: "input",
+    type: "text",
+    placeholder: "Stock per size (e.g. 29:5, 30:0, 31:8)",
+  },
+  {
+    label: "Color Stock",
+    name: "colorStock",
+    componentType: "input",
+    type: "text",
+    placeholder: "Stock per color (e.g. Black:10, Blue:0, White:5)",
+  },
+  {
+    label: "Size and Color Stock",
+    name: "variants",
+    componentType: "input",
+    type: "text",
+    placeholder: "Use size|color:stock (e.g. 29|Black:5, 29|Blue:0)",
+  },
 ];
-
 
 // ======================================================
 // SHOP HEADER
@@ -158,7 +191,6 @@ export const shoppingViewHeaderMenuItems = [
   },
 ];
 
-
 // ======================================================
 // CATEGORY / BRAND MAPS
 // ======================================================
@@ -179,7 +211,6 @@ export const brandOptionsMap = {
   zara: "Zara",
   "h&m": "H&M",
 };
-
 
 // ======================================================
 // FILTER OPTIONS
@@ -204,7 +235,6 @@ export const filterOptions = {
   ],
 };
 
-
 // ======================================================
 // SORT OPTIONS
 // ======================================================
@@ -227,7 +257,6 @@ export const sortOptions = [
     label: "Title: Z to A",
   },
 ];
-
 
 // ======================================================
 // ADDRESS FORM

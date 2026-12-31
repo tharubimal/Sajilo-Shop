@@ -31,8 +31,7 @@ const demoProducts = [
     image:
       "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=800&q=80",
     title: "Nike Classic Crew Tee",
-    description:
-      "A soft cotton crew-neck tee for everyday casual wear.",
+    description: "A soft cotton crew-neck tee for everyday casual wear.",
     category: "men",
     brand: "nike",
     price: 5499,
@@ -46,8 +45,7 @@ const demoProducts = [
     image:
       "https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=800&q=80",
     title: "Adidas Essentials Hoodie",
-    description:
-      "Warm fleece hoodie with a comfortable everyday fit.",
+    description: "Warm fleece hoodie with a comfortable everyday fit.",
     category: "men",
     brand: "adidas",
     price: 8999,
@@ -61,8 +59,7 @@ const demoProducts = [
     image:
       "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=800&q=80",
     title: "Zara Floral Summer Dress",
-    description:
-      "Lightweight floral summer dress perfect for warm days.",
+    description: "Lightweight floral summer dress perfect for warm days.",
     category: "women",
     brand: "zara",
     price: 6499,
@@ -76,8 +73,7 @@ const demoProducts = [
     image:
       "https://images.unsplash.com/photo-1564257577054-2e9e7e8b7c6e?auto=format&fit=crop&w=800&q=80",
     title: "H&M Linen Blouse",
-    description:
-      "Breathable linen-blend blouse for a relaxed stylish look.",
+    description: "Breathable linen-blend blouse for a relaxed stylish look.",
     category: "women",
     brand: "h&m",
     price: 3999,
@@ -91,8 +87,7 @@ const demoProducts = [
     image:
       "https://images.unsplash.com/photo-1519457431-44ccd64a579b?auto=format&fit=crop&w=800&q=80",
     title: "Puma Kids Track Jacket",
-    description:
-      "Comfortable and durable track jacket designed for kids.",
+    description: "Comfortable and durable track jacket designed for kids.",
     category: "kids",
     brand: "puma",
     price: 5499,
@@ -106,13 +101,14 @@ const demoProducts = [
     image:
       "https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=800&q=80",
     title: "Levi's 501 Original Jeans",
-    description:
-      "Classic straight-leg denim with an iconic timeless design.",
+    description: "Classic straight-leg denim with an iconic timeless design.",
     category: "men",
     brand: "levi",
     price: 9999,
     salePrice: 0,
     totalStock: 22,
+    sizes: ["29", "30", "31", "32"],
+    colors: ["Black", "Blue", "White", "Gray", "Navy", "Brown"],
     averageReview: 4.7,
   },
 
@@ -121,8 +117,7 @@ const demoProducts = [
     image:
       "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=800&q=80",
     title: "Nike Air Runner Sneakers",
-    description:
-      "Lightweight running sneakers with responsive cushioning.",
+    description: "Lightweight running sneakers with responsive cushioning.",
     category: "footwear",
     brand: "nike",
     price: 15999,
@@ -136,8 +131,7 @@ const demoProducts = [
     image:
       "https://images.unsplash.com/photo-1549298916-b41d501d3772?auto=format&fit=crop&w=800&q=80",
     title: "Adidas Cloudfoam Trainers",
-    description:
-      "Everyday trainers with a comfortable cushioned sole.",
+    description: "Everyday trainers with a comfortable cushioned sole.",
     category: "footwear",
     brand: "adidas",
     price: 11999,
@@ -151,8 +145,7 @@ const demoProducts = [
     image:
       "https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=800&q=80",
     title: "Zara Structured Tote Bag",
-    description:
-      "Stylish structured tote bag suitable for work and weekends.",
+    description: "Stylish structured tote bag suitable for work and weekends.",
     category: "accessories",
     brand: "zara",
     price: 5999,
@@ -166,13 +159,14 @@ const demoProducts = [
     image:
       "https://images.unsplash.com/photo-1521369909029-2afed882baee?auto=format&fit=crop&w=800&q=80",
     title: "Puma Sport Cap",
-    description:
-      "Adjustable sports cap with a comfortable everyday fit.",
+    description: "Adjustable sports cap with a comfortable everyday fit.",
     category: "accessories",
     brand: "puma",
     price: 2499,
     salePrice: 0,
     totalStock: 50,
+    sizes: ["One Size"],
+    colors: ["Black", "Blue", "White", "Gray", "Navy", "Brown"],
     averageReview: 4.0,
   },
 
@@ -181,8 +175,7 @@ const demoProducts = [
     image:
       "https://images.unsplash.com/photo-1503919545889-aef636e10ad4?auto=format&fit=crop&w=800&q=80",
     title: "H&M Kids Graphic Tee",
-    description:
-      "Soft cotton graphic T-shirt designed for everyday kids wear.",
+    description: "Soft cotton graphic T-shirt designed for everyday kids wear.",
     category: "kids",
     brand: "h&m",
     price: 2299,
@@ -196,8 +189,7 @@ const demoProducts = [
     image:
       "https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=800&q=80",
     title: "Levi's Trucker Jacket",
-    description:
-      "Iconic denim jacket with a classic unisex design.",
+    description: "Iconic denim jacket with a classic unisex design.",
     category: "women",
     brand: "levi",
     price: 12999,
@@ -218,6 +210,8 @@ const demoProducts = [
     price: 4499,
     salePrice: 3499,
     totalStock: 45,
+    sizes: ["29", "30", "31", "32"],
+    colors: ["Black", "Blue", "White", "Gray", "Navy", "Brown"],
     averageReview: 4.3,
   },
 
@@ -241,8 +235,7 @@ const demoProducts = [
     image:
       "https://images.unsplash.com/photo-1591369822096-ffd140ec948f?auto=format&fit=crop&w=800&q=80",
     title: "Zara Tailored Blazer",
-    description:
-      "Elegant structured blazer suitable for formal occasions.",
+    description: "Elegant structured blazer suitable for formal occasions.",
     category: "women",
     brand: "zara",
     price: 8999,
@@ -256,8 +249,7 @@ const demoProducts = [
     image:
       "https://images.unsplash.com/photo-1603252110481-7ba873bf42ab?auto=format&fit=crop&w=800&q=80",
     title: "H&M Slim Fit Oxford Shirt",
-    description:
-      "Classic breathable cotton Oxford shirt for everyday wear.",
+    description: "Classic breathable cotton Oxford shirt for everyday wear.",
     category: "men",
     brand: "h&m",
     price: 3999,
@@ -286,8 +278,7 @@ const demoProducts = [
     image:
       "https://images.unsplash.com/photo-1622290291468-a28f7a7dc6a8?auto=format&fit=crop&w=800&q=80",
     title: "Levi's Kids Denim Overalls",
-    description:
-      "Durable denim overalls designed for comfortable kids wear.",
+    description: "Durable denim overalls designed for comfortable kids wear.",
     category: "kids",
     brand: "levi",
     price: 4999,
@@ -301,8 +292,7 @@ const demoProducts = [
     image:
       "https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=800&q=80",
     title: "Nike Sport Sunglasses",
-    description:
-      "Sport sunglasses with UV protection for active outdoor days.",
+    description: "Sport sunglasses with UV protection for active outdoor days.",
     category: "accessories",
     brand: "nike",
     price: 6499,
@@ -326,6 +316,59 @@ const demoProducts = [
     averageReview: 4.4,
   },
 ];
+
+const defaultOptionsByCategory = {
+  kids: ["2T", "4T", "6", "8", "10", "12"],
+  footwear: ["39", "40", "41", "42"],
+  accessories: ["One Size"],
+  default: ["S", "M", "L", "XL"],
+};
+
+const distributeStock = (options, totalStock) => {
+  const baseStock = Math.floor(totalStock / options.length);
+  const remainder = totalStock % options.length;
+
+  return Object.fromEntries(
+    options.map((option, index) => [
+      option,
+      baseStock + (index < remainder ? 1 : 0),
+    ]),
+  );
+};
+
+demoProducts.forEach((product) => {
+  if (!product.sizes) {
+    product.sizes =
+      defaultOptionsByCategory[product.category] ||
+      defaultOptionsByCategory.default;
+  }
+
+  if (!product.colors) {
+    product.colors = [
+      "Black",
+      "Blue",
+      "White",
+      "Gray",
+      "Navy",
+      "Red",
+      "Green",
+      "Pink",
+    ];
+  }
+
+  product.sizeStock = Object.fromEntries(
+    Object.entries(distributeStock(product.sizes, product.totalStock)),
+  );
+  product.colorStock = Object.fromEntries(
+    Object.entries(distributeStock(product.colors, product.totalStock)),
+  );
+});
+
+const demoJeans = demoProducts.find(
+  (product) => product.title === "Levi's 501 Original Jeans",
+);
+demoJeans.sizeStock["30"] = 0;
+demoJeans.colorStock.Blue = 0;
 
 // ======================================================
 // FEATURE BANNERS
@@ -373,9 +416,7 @@ async function seed() {
   try {
     // Check MongoDB URI
     if (!process.env.MONGO_URI) {
-      console.error(
-        "MONGO_URI is not set. Check your server/.env file."
-      );
+      console.error("MONGO_URI is not set. Check your server/.env file.");
 
       process.exit(1);
     }
@@ -415,9 +456,7 @@ async function seed() {
 
     await Product.insertMany(demoProducts);
 
-    console.log(
-      `Inserted ${demoProducts.length} demo products`
-    );
+    console.log(`Inserted ${demoProducts.length} demo products`);
 
     // --------------------------------------------------
     // Insert feature banners
@@ -425,19 +464,14 @@ async function seed() {
 
     await Feature.insertMany(demoFeatures);
 
-    console.log(
-      `Inserted ${demoFeatures.length} demo feature banners`
-    );
+    console.log(`Inserted ${demoFeatures.length} demo feature banners`);
 
     // --------------------------------------------------
     // Create demo users
     // --------------------------------------------------
 
     for (const demoUser of demoUsers) {
-      const hashedPassword = await bcrypt.hash(
-        demoUser.password,
-        12
-      );
+      const hashedPassword = await bcrypt.hash(demoUser.password, 12);
 
       await User.create({
         userName: demoUser.userName,
@@ -447,9 +481,7 @@ async function seed() {
       });
     }
 
-    console.log(
-      `Inserted ${demoUsers.length} demo users`
-    );
+    console.log(`Inserted ${demoUsers.length} demo users`);
 
     // --------------------------------------------------
     // Display login information
@@ -457,13 +489,9 @@ async function seed() {
 
     console.log("\nDemo login credentials:");
 
-    console.log(
-      "Admin -> email: admin@example.com | password: Admin@123"
-    );
+    console.log("Admin -> email: admin@example.com | password: Admin@123");
 
-    console.log(
-      "User  -> email: shopper@example.com | password: Shopper@123"
-    );
+    console.log("User  -> email: shopper@example.com | password: Shopper@123");
 
     console.log("\nSeed completed successfully.");
 

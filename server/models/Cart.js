@@ -19,12 +19,14 @@ const CartSchema = new mongoose.Schema(
           required: true,
           min: 1,
         },
+        size: String,
+        color: String,
       },
     ],
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 module.exports = mongoose.model("Cart", CartSchema);

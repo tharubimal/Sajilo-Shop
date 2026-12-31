@@ -323,7 +323,7 @@ function ShoppingHeader() {
             </span>
 
             <span className="text-[10px] text-muted-foreground">
-              Simple. Local. Sajilo.
+              Simple. Smart. Shopping.
             </span>
           </div>
         </Link>

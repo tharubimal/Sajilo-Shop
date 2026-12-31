@@ -6,10 +6,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { useDispatch, useSelector } from "react-redux";
 import { useEffect, useState } from "react";
 
-import {
-  createOrder,
-  createEsewaOrder,
-} from "@/store/shop/order-slice";
+import { createOrder, createEsewaOrder } from "@/store/shop/order-slice";
 
 import { fetchCartItems } from "@/store/shop/cart-slice";
 
@@ -23,34 +20,21 @@ function ShoppingCheckout() {
   // REDUX STATE
   // =====================================================
 
-  const { cartItems } = useSelector(
-    (state) => state.shopCart
-  );
+  const { cartItems } = useSelector((state) => state.shopCart);
 
-  const { user } = useSelector(
-    (state) => state.auth
-  );
+  const { user } = useSelector((state) => state.auth);
 
-  const { esewaPaymentData } = useSelector(
-    (state) => state.shopOrder
-  );
+  const { esewaPaymentData } = useSelector((state) => state.shopOrder);
 
   // =====================================================
   // LOCAL STATE
   // =====================================================
 
-  const [
-    currentSelectedAddress,
-    setCurrentSelectedAddress,
-  ] = useState(null);
+  const [currentSelectedAddress, setCurrentSelectedAddress] = useState(null);
 
-  const [isCodStart, setIsCodStart] =
-    useState(false);
+  const [isCodStart, setIsCodStart] = useState(false);
 
-  const [
-    isEsewaPaymentStart,
-    setIsEsewaPaymentStart,
-  ] = useState(false);
+  const [isEsewaPaymentStart, setIsEsewaPaymentStart] = useState(false);
 
   // =====================================================
   // FETCH CART
@@ -69,21 +53,14 @@ function ShoppingCheckout() {
 
   const totalCartAmount =
     cartItems?.items?.length > 0
-      ? cartItems.items.reduce(
-          (total, item) => {
-            const price =
-              Number(item?.salePrice) > 0
-                ? Number(item.salePrice)
-                : Number(item?.price) || 0;
+      ? cartItems.items.reduce((total, item) => {
+          const price =
+            Number(item?.salePrice) > 0
+              ? Number(item.salePrice)
+              : Number(item?.price) || 0;
 
-            return (
-              total +
-              price *
-                Number(item?.quantity || 0)
-            );
-          },
-          0
-        )
+          return total + price * Number(item?.quantity || 0);
+        }, 0)
       : 0;
 
   // =====================================================
@@ -91,13 +68,9 @@ function ShoppingCheckout() {
   // =====================================================
 
   function validateCheckout() {
-    if (
-      !cartItems?.items ||
-      cartItems.items.length === 0
-    ) {
+    if (!cartItems?.items || cartItems.items.length === 0) {
       toast({
-        title:
-          "Your cart is empty. Please add items to proceed.",
+        title: "Your cart is empty. Please add items to proceed.",
         variant: "destructive",
       });
 
@@ -106,8 +79,7 @@ function ShoppingCheckout() {
 
     if (!currentSelectedAddress) {
       toast({
-        title:
-          "Please select a delivery address.",
+        title: "Please select a delivery address.",
         variant: "destructive",
       });
 
@@ -116,8 +88,7 @@ function ShoppingCheckout() {
 
     if (!user?.id) {
       toast({
-        title:
-          "Please login before placing an order.",
+        title: "Please login before placing an order.",
         variant: "destructive",
       });
 
@@ -135,28 +106,23 @@ function ShoppingCheckout() {
     return {
       userId: user?.id,
 
-      cartItems: cartItems.items.map(
-        (item) => ({
-          productId: item?.productId,
-          quantity: Number(item?.quantity),
-        })
-      ),
+      cartItems: cartItems.items.map((item) => ({
+        productId: item?.productId,
+        quantity: Number(item?.quantity),
+        size: item?.size,
+        color: item?.color,
+      })),
 
       addressInfo: {
-        address:
-          currentSelectedAddress?.address || "",
+        address: currentSelectedAddress?.address || "",
 
-        city:
-          currentSelectedAddress?.city || "",
+        city: currentSelectedAddress?.city || "",
 
-        pincode:
-          currentSelectedAddress?.pincode || "",
+        pincode: currentSelectedAddress?.pincode || "",
 
-        phone:
-          currentSelectedAddress?.phone || "",
+        phone: currentSelectedAddress?.phone || "",
 
-        notes:
-          currentSelectedAddress?.notes || "",
+        notes: currentSelectedAddress?.notes || "",
       },
     };
   }
@@ -178,36 +144,28 @@ function ShoppingCheckout() {
       .then((result) => {
         if (result?.payload?.success) {
           toast({
-            title:
-              "Order placed successfully!",
+            title: "Order placed successfully!",
           });
 
           setIsCodStart(false);
 
-          window.location.href =
-            "/shop/payment-success";
+          window.location.href = "/shop/payment-success";
         } else {
           setIsCodStart(false);
 
           toast({
-            title:
-              result?.payload?.message ||
-              "Unable to place order.",
+            title: result?.payload?.message || "Unable to place order.",
             variant: "destructive",
           });
         }
       })
       .catch((error) => {
-        console.error(
-          "COD order error:",
-          error
-        );
+        console.error("COD order error:", error);
 
         setIsCodStart(false);
 
         toast({
-          title:
-            "Something went wrong while placing the order.",
+          title: "Something went wrong while placing the order.",
           variant: "destructive",
         });
       });
@@ -230,10 +188,7 @@ function ShoppingCheckout() {
       .then((result) => {
         if (result?.payload?.success) {
           // Save order ID before redirecting to eSewa
-          sessionStorage.setItem(
-            "currentOrderId",
-            result.payload.orderId
-          );
+          sessionStorage.setItem("currentOrderId", result.payload.orderId);
 
           // eSewa form will automatically submit
           // from the useEffect below
@@ -242,23 +197,18 @@ function ShoppingCheckout() {
 
           toast({
             title:
-              result?.payload?.message ||
-              "Unable to create eSewa payment.",
+              result?.payload?.message || "Unable to create eSewa payment.",
             variant: "destructive",
           });
         }
       })
       .catch((error) => {
-        console.error(
-          "eSewa payment error:",
-          error
-        );
+        console.error("eSewa payment error:", error);
 
         setIsEsewaPaymentStart(false);
 
         toast({
-          title:
-            "Something went wrong with eSewa.",
+          title: "Something went wrong with eSewa.",
           variant: "destructive",
         });
       });
@@ -269,36 +219,26 @@ function ShoppingCheckout() {
   // =====================================================
 
   useEffect(() => {
-    if (
-      !esewaPaymentData?.gatewayUrl ||
-      !esewaPaymentData?.fields
-    ) {
+    if (!esewaPaymentData?.gatewayUrl || !esewaPaymentData?.fields) {
       return;
     }
 
-    const {
-      gatewayUrl,
-      fields,
-    } = esewaPaymentData;
+    const { gatewayUrl, fields } = esewaPaymentData;
 
-    const form =
-      document.createElement("form");
+    const form = document.createElement("form");
 
     form.method = "POST";
     form.action = gatewayUrl;
 
-    Object.entries(fields).forEach(
-      ([name, value]) => {
-        const input =
-          document.createElement("input");
+    Object.entries(fields).forEach(([name, value]) => {
+      const input = document.createElement("input");
 
-        input.type = "hidden";
-        input.name = name;
-        input.value = value;
+      input.type = "hidden";
+      input.name = name;
+      input.value = value;
 
-        form.appendChild(input);
-      }
-    );
+      form.appendChild(input);
+    });
 
     document.body.appendChild(form);
 
@@ -317,7 +257,6 @@ function ShoppingCheckout() {
 
   return (
     <div className="flex flex-col">
-
       {/* =================================================
           HEADER
       ================================================= */}
@@ -330,9 +269,7 @@ function ShoppingCheckout() {
         />
 
         <div className="absolute inset-0 flex items-center justify-center bg-black/40">
-          <h1 className="text-4xl font-bold text-white">
-            Checkout
-          </h1>
+          <h1 className="text-4xl font-bold text-white">Checkout</h1>
         </div>
       </div>
 
@@ -341,19 +278,14 @@ function ShoppingCheckout() {
       ================================================= */}
 
       <div className="grid grid-cols-1 gap-6 p-5 md:grid-cols-2">
-
         {/* =================================================
             ADDRESS
         ================================================= */}
 
         <div>
           <Address
-            selectedId={
-              currentSelectedAddress
-            }
-            setCurrentSelectedAddress={
-              setCurrentSelectedAddress
-            }
+            selectedId={currentSelectedAddress}
+            setCurrentSelectedAddress={setCurrentSelectedAddress}
           />
         </div>
 
@@ -362,32 +294,20 @@ function ShoppingCheckout() {
         ================================================= */}
 
         <div className="flex flex-col gap-4">
-
-          <h2 className="text-xl font-bold">
-            Order Summary
-          </h2>
+          <h2 className="text-xl font-bold">Order Summary</h2>
 
           {/* =================================================
               CART ITEMS
           ================================================= */}
 
           <div className="flex flex-col gap-4">
-
             {cartItems?.items?.length > 0 ? (
-              cartItems.items.map(
-                (item) => (
-                  <UserCartItemsContent
-                    key={item.productId}
-                    cartItem={item}
-                  />
-                )
-              )
+              cartItems.items.map((item) => (
+                <UserCartItemsContent key={item.productId} cartItem={item} />
+              ))
             ) : (
-              <p className="text-muted-foreground">
-                Your cart is empty.
-              </p>
+              <p className="text-muted-foreground">Your cart is empty.</p>
             )}
-
           </div>
 
           {/* =================================================
@@ -395,22 +315,13 @@ function ShoppingCheckout() {
           ================================================= */}
 
           <div className="mt-5 border-t pt-5">
-
             <div className="flex items-center justify-between text-lg">
+              <span className="font-bold">Total</span>
 
               <span className="font-bold">
-                Total
+                Rs. {totalCartAmount.toLocaleString("en-NP")}
               </span>
-
-              <span className="font-bold">
-                Rs.{" "}
-                {totalCartAmount.toLocaleString(
-                  "en-NP"
-                )}
-              </span>
-
             </div>
-
           </div>
 
           {/* =================================================
@@ -418,24 +329,16 @@ function ShoppingCheckout() {
           ================================================= */}
 
           <div className="mt-4 flex w-full flex-col gap-3">
-
             {/* =================================================
                 CASH ON DELIVERY
             ================================================= */}
 
             <Button
-              onClick={
-                handleCashOnDelivery
-              }
-              disabled={
-                isCodStart ||
-                isEsewaPaymentStart
-              }
+              onClick={handleCashOnDelivery}
+              disabled={isCodStart || isEsewaPaymentStart}
               className="w-full"
             >
-              {isCodStart
-                ? "Placing Order..."
-                : "Cash on Delivery"}
+              {isCodStart ? "Placing Order..." : "Cash on Delivery"}
             </Button>
 
             {/* =================================================
@@ -443,22 +346,15 @@ function ShoppingCheckout() {
             ================================================= */}
 
             <Button
-              onClick={
-                handleInitiateEsewaPayment
-              }
-              disabled={
-                isEsewaPaymentStart ||
-                isCodStart
-              }
+              onClick={handleInitiateEsewaPayment}
+              disabled={isEsewaPaymentStart || isCodStart}
               className="w-full"
             >
               {isEsewaPaymentStart
                 ? "Processing eSewa Payment..."
                 : "Pay with eSewa"}
             </Button>
-
           </div>
-
         </div>
       </div>
     </div>

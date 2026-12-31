@@ -1,9 +1,15 @@
 const Cart = require("../../models/Cart");
 const Product = require("../../models/Product");
 
+const getOptionStock = (stockMap, option) => {
+  if (!stockMap || !option) return null;
+  if (typeof stockMap.get === "function") return stockMap.get(option);
+  return stockMap[option];
+};
+
 const addToCart = async (req, res) => {
   try {
-    const { userId, productId, quantity } = req.body;
+    const { userId, productId, quantity, size, color } = req.body;
 
     if (!userId || !productId || quantity <= 0) {
       return res.status(400).json({
@@ -21,6 +27,42 @@ const addToCart = async (req, res) => {
       });
     }
 
+    if (product.variants?.length) {
+      const selectedVariant = product.variants.find(
+        (variant) =>
+          variant.size === (size || "") && variant.color === (color || ""),
+      );
+
+      if (!selectedVariant || Number(selectedVariant.stock) <= 0) {
+        return res.status(400).json({
+          success: false,
+          message: "Selected size and color combination is unavailable",
+        });
+      }
+    }
+
+    if (
+      size &&
+      getOptionStock(product.sizeStock, size) !== undefined &&
+      Number(getOptionStock(product.sizeStock, size)) <= 0
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: `Size ${size} is unavailable`,
+      });
+    }
+
+    if (
+      color &&
+      getOptionStock(product.colorStock, color) !== undefined &&
+      Number(getOptionStock(product.colorStock, color)) <= 0
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: `Color ${color} is unavailable`,
+      });
+    }
+
     let cart = await Cart.findOne({ userId });
 
     if (!cart) {
@@ -28,11 +70,14 @@ const addToCart = async (req, res) => {
     }
 
     const findCurrentProductIndex = cart.items.findIndex(
-      (item) => item.productId.toString() === productId
+      (item) =>
+        item.productId.toString() === productId &&
+        (item.size || "") === (size || "") &&
+        (item.color || "") === (color || ""),
     );
 
     if (findCurrentProductIndex === -1) {
-      cart.items.push({ productId, quantity });
+      cart.items.push({ productId, quantity, size, color });
     } else {
       cart.items[findCurrentProductIndex].quantity += quantity;
     }
@@ -75,7 +120,7 @@ const fetchCartItems = async (req, res) => {
     }
 
     const validItems = cart.items.filter(
-      (productItem) => productItem.productId
+      (productItem) => productItem.productId,
     );
 
     if (validItems.length < cart.items.length) {
@@ -90,6 +135,8 @@ const fetchCartItems = async (req, res) => {
       price: item.productId.price,
       salePrice: item.productId.salePrice,
       quantity: item.quantity,
+      size: item.size,
+      color: item.color,
     }));
 
     res.status(200).json({
@@ -110,7 +157,7 @@ const fetchCartItems = async (req, res) => {
 
 const updateCartItemQty = async (req, res) => {
   try {
-    const { userId, productId, quantity } = req.body;
+    const { userId, productId, quantity, size, color } = req.body;
 
     if (!userId || !productId || quantity <= 0) {
       return res.status(400).json({
@@ -128,7 +175,10 @@ const updateCartItemQty = async (req, res) => {
     }
 
     const findCurrentProductIndex = cart.items.findIndex(
-      (item) => item.productId.toString() === productId
+      (item) =>
+        item.productId.toString() === productId &&
+        (item.size || "") === (size || "") &&
+        (item.color || "") === (color || ""),
     );
 
     if (findCurrentProductIndex === -1) {
@@ -153,6 +203,8 @@ const updateCartItemQty = async (req, res) => {
       price: item.productId ? item.productId.price : null,
       salePrice: item.productId ? item.productId.salePrice : null,
       quantity: item.quantity,
+      size: item.size,
+      color: item.color,
     }));
 
     res.status(200).json({
@@ -174,6 +226,7 @@ const updateCartItemQty = async (req, res) => {
 const deleteCartItem = async (req, res) => {
   try {
     const { userId, productId } = req.params;
+    const { size = "", color = "" } = req.query;
     if (!userId || !productId) {
       return res.status(400).json({
         success: false,
@@ -194,7 +247,12 @@ const deleteCartItem = async (req, res) => {
     }
 
     cart.items = cart.items.filter(
-      (item) => item.productId._id.toString() !== productId
+      (item) =>
+        !(
+          item.productId._id.toString() === productId &&
+          (item.size || "") === size &&
+          (item.color || "") === color
+        ),
     );
 
     await cart.save();
@@ -211,6 +269,8 @@ const deleteCartItem = async (req, res) => {
       price: item.productId ? item.productId.price : null,
       salePrice: item.productId ? item.productId.salePrice : null,
       quantity: item.quantity,
+      size: item.size,
+      color: item.color,
     }));
 
     res.status(200).json({
