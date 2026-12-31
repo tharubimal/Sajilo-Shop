@@ -318,6 +318,7 @@ const demoProducts = [
 ];
 
 const defaultOptionsByCategory = {
+  kids: ["2T", "4T", "6", "8", "10", "12"],
   footwear: ["39", "40", "41", "42"],
   accessories: ["One Size"],
   default: ["S", "M", "L", "XL"],
